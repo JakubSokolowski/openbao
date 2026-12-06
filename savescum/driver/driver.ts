@@ -247,7 +247,8 @@ async function writeDurableKey(node: string, key: string, useCas: boolean): Prom
   const seq = ++opCounter;
   const val = `op-${seq}-${key}`;
   model.sentVals.add(val);
-  const expectedCas = model.ackedVersion;
+  const ackedBeforeSend = model.ackedVersion;
+  const expectedCas = ackedBeforeSend;
 
   const body = useCas
     ? { options: { cas: expectedCas }, data: { val, seq } }
@@ -289,10 +290,10 @@ async function writeDurableKey(node: string, key: string, useCas: boolean): Prom
     }
 
     // A newly committed Raft write must strictly advance past every previously acknowledged version
-    sdk.always("kv_write_monotonic_version", returnedVer > model.ackedVersion, {
+    sdk.always("kv_write_monotonic_version", returnedVer > ackedBeforeSend, {
       node,
       key,
-      prevAcked: model.ackedVersion,
+      prevAcked: ackedBeforeSend,
       returnedVer,
       val,
     });
@@ -307,7 +308,7 @@ async function writeDurableKey(node: string, key: string, useCas: boolean): Prom
     });
 
     model.byVersion.set(returnedVer, val);
-    if (returnedVer > model.ackedVersion) {
+    if (returnedVer > ackedBeforeSend) {
       model.ackedVersion = returnedVer;
     }
     sdk.sometimes("kv_write_ok", true);
