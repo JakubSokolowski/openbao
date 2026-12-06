@@ -1,0 +1,167 @@
+name: openbao-raft-eval
+
+services:
+  bao1:
+    build:
+      context: ./openbao
+      dockerfile: Dockerfile
+    user: "0:0"
+    environment:
+      GOMAXPROCS: "1"
+      GOMEMLIMIT: "192MiB"
+      BAO_RAFT_NODE_ID: "bao1"
+      BAO_API_ADDR: "http://bao1:8200"
+      BAO_CLUSTER_ADDR: "http://bao1:8201"
+    ports:
+      - "8200"
+    networks:
+      default:
+        aliases:
+          - openbao
+    volumes:
+      - bao1_data:/openbao/file
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+          pids: 192
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8200"]
+      interval: 250ms
+      timeout: 2s
+      retries: 100
+    labels:
+      savescum.faults.graceful_stop_signal: "SIGINT"
+      savescum.resources: "true"
+      savescum.resources.interval_ms: "500"
+      savescum.resources.max_fd_growth: "96"
+      savescum.resources.max_thread_growth: "64"
+      savescum.resources.max_rss_growth_mib: "128"
+
+  bao2:
+    build:
+      context: ./openbao
+      dockerfile: Dockerfile
+    user: "0:0"
+    environment:
+      GOMAXPROCS: "1"
+      GOMEMLIMIT: "192MiB"
+      BAO_RAFT_NODE_ID: "bao2"
+      BAO_API_ADDR: "http://bao2:8200"
+      BAO_CLUSTER_ADDR: "http://bao2:8201"
+    ports:
+      - "8200"
+    networks:
+      default:
+        aliases:
+          - openbao
+    volumes:
+      - bao2_data:/openbao/file
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+          pids: 192
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8200"]
+      interval: 250ms
+      timeout: 2s
+      retries: 100
+    labels:
+      savescum.faults.graceful_stop_signal: "SIGINT"
+      savescum.resources: "true"
+      savescum.resources.interval_ms: "500"
+      savescum.resources.max_fd_growth: "96"
+      savescum.resources.max_thread_growth: "64"
+      savescum.resources.max_rss_growth_mib: "128"
+
+  bao3:
+    build:
+      context: ./openbao
+      dockerfile: Dockerfile
+    user: "0:0"
+    environment:
+      GOMAXPROCS: "1"
+      GOMEMLIMIT: "192MiB"
+      BAO_RAFT_NODE_ID: "bao3"
+      BAO_API_ADDR: "http://bao3:8200"
+      BAO_CLUSTER_ADDR: "http://bao3:8201"
+    ports:
+      - "8200"
+    networks:
+      default:
+        aliases:
+          - openbao
+    volumes:
+      - bao3_data:/openbao/file
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+          pids: 192
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8200"]
+      interval: 250ms
+      timeout: 2s
+      retries: 100
+    labels:
+      savescum.faults.graceful_stop_signal: "SIGINT"
+      savescum.resources: "true"
+      savescum.resources.interval_ms: "500"
+      savescum.resources.max_fd_growth: "96"
+      savescum.resources.max_thread_growth: "64"
+      savescum.resources.max_rss_growth_mib: "128"
+
+  driver:
+    build:
+      context: ./driver
+      dockerfile: Dockerfile
+    environment:
+      OPENBAO_NODES: "http://bao1:8200,http://bao2:8200,http://bao3:8200"
+    depends_on:
+      bao1:
+        condition: service_healthy
+      bao2:
+        condition: service_healthy
+      bao3:
+        condition: service_healthy
+    networks:
+      - default
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+          pids: 128
+    labels:
+      savescum.role: driver
+      savescum.setup_complete: manual
+      savescum.faults.target: "false"
+      savescum.faults.initial_delay_ms: "300"
+      savescum.faults.min_interval_ms: "500"
+      savescum.faults.max_interval_ms: "1500"
+      savescum.faults.restart_delay_ms: "200"
+      savescum.faults.sigterm_grace_ms: "4000"
+      savescum.faults.clock_jump_min_ms: "2000"
+      savescum.faults.clock_jump_max_ms: "15000"
+      savescum.faults.power_loss_mode: "mixed"
+      savescum.faults.power_loss_volume_mib: "64"
+      savescum.faults.power_loss_sync_on_setup_complete: "true"
+      savescum.faults.swarm: "true"
+
+networks:
+  default: {}
+
+volumes:
+  bao1_data:
+    labels:
+      savescum.volume_mib: "32"
+  bao2_data:
+    labels:
+      savescum.volume_mib: "32"
+  bao3_data:
+    labels:
+      savescum.volume_mib: "32"
